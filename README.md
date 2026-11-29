@@ -19,6 +19,8 @@ node website/scripts/dev.mjs
 
 Open [http://127.0.0.1:8787](http://127.0.0.1:8787/). The sample uses fictional data and needs no cloud credentials.
 
+Run `npm test --prefix website` for the automated tests. GitHub Actions also opens the sample in Chrome, checks the downloadable ZIP, and runs CodeQL on the source.
+
 ## Set up your own copy
 
 - [Private deployment and local setup](website/README.md)

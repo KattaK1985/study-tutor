@@ -8,6 +8,7 @@ from zipfile import ZIP_DEFLATED, ZipFile
 FILES = (
     "README.md",
     ".gitignore",
+    ".github/workflows/website-checks.yml",
     "study-tutor/SKILL.md",
     "study-tutor/evals/pilot.md",
     "study-tutor/references/dentistry.md",

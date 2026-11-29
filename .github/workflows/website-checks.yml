@@ -1,0 +1,59 @@
+name: Website checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Test website and starter ZIP
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: website/package-lock.json
+      - run: npm ci --prefix website
+      - run: npm test --prefix website
+      - name: Open the sample website in Chrome
+        shell: bash
+        run: |
+          set -euo pipefail
+          node website/scripts/dev.mjs > "$RUNNER_TEMP/study-tutor-demo.log" 2>&1 &
+          demo_pid=$!
+          trap 'kill "$demo_pid" 2>/dev/null || true' EXIT
+          curl --fail --silent --show-error --retry 8 --retry-connrefused --max-time 5 http://127.0.0.1:8787/api/status > "$RUNNER_TEMP/study-tutor-status.json"
+          node -e 'const { demo } = require(process.argv[1]); if (demo !== true) process.exit(1)' "$RUNNER_TEMP/study-tutor-status.json"
+          google-chrome --headless --no-sandbox --disable-dev-shm-usage --virtual-time-budget=8000 --dump-dom http://127.0.0.1:8787/ > "$RUNNER_TEMP/study-tutor-demo.html"
+          grep --fixed-strings 'Sample mode. Imports and review use demo data on this computer.' "$RUNNER_TEMP/study-tutor-demo.html"
+      - name: Verify downloadable starter
+        run: |
+          python3 study-tutor/scripts/package_starter.py
+          python3 -m zipfile -t Study-Tutor-Starter.zip
+
+  codeql:
+    name: CodeQL (JavaScript and TypeScript)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: github/codeql-action/init@v4
+        with:
+          languages: javascript-typescript
+          build-mode: none
+      - uses: github/codeql-action/analyze@v4

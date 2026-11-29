@@ -1,6 +1,7 @@
 {
   "scripts": {
     "local": "node scripts/dev.mjs --chatgpt",
+    "test": "node --test scripts/check*.mjs",
     "build:ocr": "node scripts/build-ocr.mjs",
     "postinstall": "npm run build:ocr"
   },
