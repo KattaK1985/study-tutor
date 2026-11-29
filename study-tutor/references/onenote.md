@@ -1,0 +1,13 @@
+# Study from OneNote
+
+Use the connected OneNote tools and OneNote skill when the learner names OneNote as a source. Use the requested notebook, class section, and page. Resolve the notebook and section before reading content. Use the current class context when it gives a unique match. If two locations still match, show their notebook and section paths and ask which one to use. For the latest lecture, prefer an explicit course date or lesson sequence when reliable. If using page creation or edit time instead, state which one.
+
+Read the selected page's visible text and relevant tables. Check the resources when the request depends on an attachment, a figure, or material missing from the page text. A filename, placeholder, or listed image cannot support a teaching claim. Fetch and inspect the relevant resource when supported. Confirm that it covers the requested topic before using it. If the content is unavailable, teach or quiz from the verified portions and identify the gap. If the connection is unavailable, use a supplied page export or pasted excerpt.
+
+In explanations, answer keys, and study handoffs, cite the OneNote page title and returned web link. Add the heading or the attachment filename and page number where available. During a quiz, defer any citation that would reveal the answer. Use the resource list and truncation indicators to distinguish what was inspected from what remains unread.
+
+Read only the locations needed for the study request. Provide a paste-ready handoff when requested. Write back only if the learner explicitly requests it and the destination is verified. Read back a requested save before reporting it.
+
+For website imports, distinguish original attachments up to 100 MB from server-built image printouts up to 15 MB. Keep original names and extensions in Drive, group files under the OneNote lecture title, and retain the OneNote link when Graph supplies it. Verify the page order when turning OneNote printout images into a study PDF. For a lecture with multiple attachments, verify the exact file in **Document for Viva** or in the class quiz source checklist. The hosted tutor uses extracted text from that file. For questions that depend on visual details, inspect the original figure before preparing or grading the question. For file loading, OCR, and retry behavior, see the [website guide](website.md#viva-sources-and-recovery).
+
+The website remembers OneNote and Drive separately from website sign-in after the owner grants renewable access. When upgrading from session-only connections, reconnect each provider once. Verify a new website session can still browse or import, and use the site’s disconnect control when the owner wants to clear saved access.

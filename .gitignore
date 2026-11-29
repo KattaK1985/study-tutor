@@ -1,0 +1,7 @@
+/.wrangler/
+/Study-Tutor-Starter.zip
+/Study-Tutor-Diagnostic.md
+/website/wrangler.jsonc
+**/.env*
+**/.dev.vars*
+**/__pycache__/

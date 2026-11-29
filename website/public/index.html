@@ -1,0 +1,399 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Study Tutor</title>
+  <link rel="icon" href="/study-icon.png" type="image/png">
+  <link rel="stylesheet" href="/style.css">
+  <script defer src="/auth/appearance.js"></script>
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <div class="layout">
+    <aside>
+      <a class="brand" href="#home"><img class="mark" src="/study-icon.png" alt="" width="36" height="36">Study Tutor</a>
+      <nav aria-label="Workspace">
+        <a href="#home">Home</a>
+        <a id="local-viva-nav" href="#viva">Viva</a>
+        <a href="#saved">Lecture library</a>
+        <a href="#review">Review</a>
+        <a href="#library">Sync &amp; settings</a>
+      </nav>
+    </aside>
+    <main>
+      <header>
+        <span class="subject">Dentistry workspace</span>
+        <h1 id="view-title">Study from your lectures</h1>
+      </header>
+      <p class="notice" id="notice" hidden></p>
+      <p class="notice" id="session-ended" hidden>Your Study Tutor session has ended. <a href="/">Sign in again</a></p>
+      <p id="status" class="status" role="status" aria-live="polite">Opening your workspace…</p>
+      <div class="workspace">
+        <section id="home" class="home-actions" aria-label="Study actions">
+          <article id="local-viva-home" class="panel home-viva" hidden>
+            <div><h2>Viva practice</h2><p>Choose a lecture and answer an oral-exam question in your own words.</p></div>
+            <a class="button" href="#viva">Start Viva</a>
+          </article>
+          <article class="panel"><h2>Continue studying</h2><p id="continue-summary">Find your next lecture.</p>
+            <button id="continue-viva" type="button" hidden>Continue studying</button>
+            <a id="continue-library" class="button" href="#saved">Browse lectures</a>
+          </article>
+          <article class="panel"><h2>Review weak topics</h2><p id="review-summary">Your Viva feedback will guide your next practice.</p>
+            <a class="button secondary" href="#review">Open review</a>
+          </article>
+          <article class="panel"><h2>Find a lecture</h2><p>Search across your imported classes.</p>
+            <a class="button secondary" href="#saved" id="find-lecture">Search lectures</a>
+          </article>
+        </section>
+        <section id="saved" class="panel saved-library">
+          <div class="library-toolbar">
+          <div class="saved-heading">
+            <h2>Browse lectures</h2>
+            <button id="saved-refresh" class="quiet" type="button" hidden>Refresh</button>
+          </div>
+          <form id="library-search" class="library-search">
+            <label for="lecture-search">Search lecture titles</label>
+            <div class="saved-study-actions"><input id="lecture-search" type="search" maxlength="150" required>
+              <button type="submit" class="quiet">Search</button></div>
+          </form>
+          <p id="search-status" role="status" hidden></p>
+          <ul id="search-results" class="saved-lectures" aria-label="Lecture search results" hidden></ul>
+          <details id="visual-spotters" hidden>
+            <summary>Visual spotters</summary>
+            <p id="spotter-status" role="status"></p>
+            <section id="spotter-editor" hidden>
+              <h3 id="spotter-editor-title" tabindex="-1">Make a visual spotter</h3>
+              <p id="spotter-file" data-keep-language></p>
+              <div class="saved-study-actions">
+                <div class="field"><label for="spotter-page">PDF page</label><input id="spotter-page" type="number" min="1" step="1" value="1"></div>
+                <button id="spotter-show-page" type="button" class="quiet">Show page</button>
+              </div>
+              <div id="spotter-page-editor"><img id="spotter-page-image" alt="PDF page for selecting a crop or hiding a label" hidden></div>
+              <div id="spotter-tools" hidden>
+                <p>Draw a rectangle over the figure or label.</p>
+                <details><summary>Set selection with numbers</summary>
+                  <div class="saved-study-actions spotter-coordinates">
+                    <label>Left %<input id="spotter-x" type="number" min="0" max="99" value="20"></label>
+                    <label>Top %<input id="spotter-y" type="number" min="0" max="99" value="20"></label>
+                    <label>Width %<input id="spotter-width" type="number" min="1" max="100" value="50"></label>
+                    <label>Height %<input id="spotter-height" type="number" min="1" max="100" value="50"></label>
+                    <button id="spotter-set-selection" type="button" class="quiet">Set selection</button>
+                  </div>
+                </details>
+                <div class="saved-study-actions">
+                  <button id="spotter-crop" type="button" class="quiet">Crop to selection</button>
+                  <button id="spotter-mask" type="button" class="quiet">Hide selection</button>
+                  <button id="spotter-undo-mask" type="button" class="quiet">Undo last mask</button>
+                  <button id="spotter-clear-crop" type="button" class="quiet">Clear crop</button>
+                </div>
+                <details id="spotter-preview"><summary>Preview the question image</summary>
+                  <canvas id="spotter-preview-image" class="spotter-image" role="img" aria-label="Preview with selected labels hidden"></canvas>
+                </details>
+                <form id="spotter-form">
+                  <div class="field"><label for="spotter-prompt">Spotter question</label><input id="spotter-prompt" maxlength="300" required></div>
+                  <div class="field"><label for="spotter-answer">Answer to reveal</label><textarea id="spotter-answer" rows="3" maxlength="1500" required></textarea></div>
+                  <div class="field"><label for="spotter-topic">Link to a revision topic</label><select id="spotter-topic"></select></div>
+                  <button id="spotter-save" type="submit">Save visual spotter</button>
+                </form>
+              </div>
+              <button id="spotter-close" type="button" class="quiet">Close editor</button>
+            </section>
+            <section id="spotter-practice" hidden aria-labelledby="spotter-practice-title">
+              <h3 id="spotter-practice-title" tabindex="-1" data-keep-language></h3>
+              <canvas id="spotter-practice-image" class="spotter-image" role="img" aria-label="Visual question from a lecture" hidden></canvas>
+              <div class="saved-study-actions">
+                <button id="spotter-reveal" type="button" hidden>Reveal answer</button>
+                <a id="spotter-source" target="_blank" rel="noopener" hidden>Open original PDF page</a>
+                <button id="spotter-back" class="quiet" type="button">Back to spotters</button>
+              </div>
+              <p id="spotter-revealed-answer" hidden data-keep-language></p>
+              <div id="spotter-ratings" class="saved-study-actions" hidden>
+                <button type="button" class="quiet" value="independent">I recalled it</button>
+                <button type="button" class="quiet" value="assisted">I needed help</button>
+                <button type="button" class="quiet" value="revisit">I missed it</button>
+              </div>
+            </section>
+            <ol id="spotter-list" aria-label="Saved visual spotters"></ol>
+          </details>
+          <details id="guided-revision" hidden>
+            <summary>Guided revision</summary>
+            <form id="guided-topic-form" class="saved-study-actions">
+              <div class="field"><label for="guided-topic-title">Add a topic to practise</label>
+                <input id="guided-topic-title" list="guided-suggestions" maxlength="120" required></div>
+              <datalist id="guided-suggestions"></datalist>
+              <button type="submit" class="quiet">Add topic</button>
+            </form>
+            <p id="guided-status" role="status"></p>
+            <ol id="guided-topics" aria-label="Revision topics"></ol>
+            <section id="guided-practice" aria-labelledby="guided-practice-title" hidden>
+              <h3 id="guided-practice-title" tabindex="-1">Practise a saved question</h3>
+              <div id="guided-question"></div>
+            </section>
+          </details>
+          <details id="class-search" hidden>
+            <summary>Ask my class</summary>
+            <form id="class-search-form">
+              <div class="field"><label for="class-search-query">Search inside the selected class</label>
+                <input id="class-search-query" type="search" maxlength="300" required></div>
+              <div class="field"><label for="class-search-lecture">Lecture scope</label>
+                <select id="class-search-lecture"><option value="">All lectures in this class</option></select></div>
+              <div class="saved-study-actions">
+                <label class="check"><input id="class-search-ocr" type="checkbox"> Read scanned pages (slower)</label>
+                <div class="field"><label for="class-search-language">Scan language</label>
+                  <select id="class-search-language"><option value="spa">Spanish</option><option value="cat">Catalan</option><option value="eng">English</option></select></div>
+              </div>
+              <div class="saved-study-actions"><button id="class-search-submit" type="submit">Find passages</button>
+                <button id="class-search-stop" class="quiet" type="button" hidden>Stop searching</button></div>
+            </form>
+            <p id="class-search-status" role="status"></p>
+            <details id="class-search-issues" hidden><summary>Files and pages excluded from search</summary><ul id="class-search-warning-list"></ul></details>
+            <div id="class-search-ai" hidden>
+              <label class="check"><input id="class-search-consent" type="checkbox"> Allow the tutor to process the matching excerpts</label>
+              <button id="class-search-explain" class="quiet" type="button" disabled>Explain from sources</button>
+            </div>
+            <div id="class-search-answer" aria-live="polite"></div>
+            <ol id="class-search-results" aria-label="Matching passages"></ol>
+          </details>
+          </div>
+          <div class="saved-layout">
+          <div class="saved-choices">
+          <p id="saved-status" role="status">Loading lectures…</p>
+          <div id="saved-subjects" class="field" hidden>
+            <label for="saved-subject">Class</label>
+            <select id="saved-subject"></select>
+            <button id="saved-more-subjects" class="quiet" type="button" hidden>More classes</button>
+          </div>
+          <ul id="saved-lectures" class="saved-lectures" aria-label="Lectures in this class" hidden></ul>
+          <button id="saved-more-files" class="quiet" type="button" hidden>Load more lectures</button>
+          <div id="saved-study-actions" class="saved-study-actions" hidden>
+            <button id="class-quiz" class="quiet" type="button">Quiz this class</button>
+            <button id="select-practice" class="quiet" type="button" aria-pressed="false">Select lectures for Viva</button>
+            <button id="practice-selected" type="button" hidden>Practice selected lectures</button>
+            <button id="selected-quiz" class="quiet" type="button" hidden>Quiz selected lectures</button>
+            <span id="selection-count" role="status" hidden></span>
+          </div>
+          <button id="resume-quiz" class="quiet" type="button" hidden>Resume saved quiz</button>
+          <details id="study-progress" hidden>
+            <summary>Study progress sync</summary>
+            <p id="study-progress-status" role="status"></p>
+            <div id="study-progress-conflicts"></div>
+            <button id="study-progress-now" class="quiet" type="button">Sync now</button>
+          </details>
+          <details id="past-exams" hidden>
+            <summary>Past exams</summary>
+            <p id="past-bank-count" role="status"></p>
+            <button id="edit-past-bank" class="quiet" type="button" hidden>Review saved questions</button>
+            <form id="past-exam-import">
+              <label for="past-exam-file">Import an exam paper</label>
+              <input type="file" id="past-exam-file" accept=".csv,.xlsx,.pdf,.docx,.txt">
+              <label for="past-exam-paste">Or paste exam questions</label>
+              <textarea id="past-exam-paste" rows="4"></textarea>
+              <label for="past-exam-source">Exam name or year</label>
+              <input id="past-exam-source" maxlength="160">
+              <button type="submit" class="quiet">Preview import</button>
+            </form>
+            <p id="past-exam-status" class="status" role="status"></p>
+            <form id="past-exam-preview" hidden>
+              <div id="past-exam-rows"></div>
+              <button type="submit">Save selected questions</button>
+            </form>
+          </details>
+          </div>
+          <div class="saved-work">
+          <section id="quiz-sources" class="saved-detail" hidden aria-labelledby="quiz-sources-heading">
+            <h3 id="quiz-sources-heading" tabindex="-1">Quiz sources</h3>
+            <p id="quiz-sources-status" role="status"></p>
+            <form id="quiz-sources-form" hidden>
+              <div class="field"><label for="quiz-kind">Question sources</label>
+                <select id="quiz-kind"><option value="lectures">Lecture-based questions</option><option value="past">Past exams only</option><option value="mixed">Mixed</option></select></div>
+              <div class="field"><label for="class-question-count">Number of questions</label>
+                <input type="range" id="class-question-count" min="1" max="50" value="10"><output id="class-question-count-value" for="class-question-count">10</output></div>
+              <div id="quiz-lecture-files"></div>
+              <button type="submit">Continue to quiz</button>
+            </form>
+          </section>
+          <section id="local-viva-empty" class="viva-empty" hidden>
+            <h3>Start Viva</h3>
+            <p id="local-viva-empty-text">Choose a lecture to open its Viva panel.</p>
+            <a id="local-viva-add" class="button secondary" href="#library" hidden>Add lectures</a>
+          </section>
+          <article id="saved-detail" class="saved-detail" hidden>
+            <h3 id="saved-title" tabindex="-1"></h3>
+            <div class="lecture-documents">
+              <h4>Study materials</h4>
+              <p id="lecture-documents-status" role="status" hidden></p>
+              <button id="lecture-documents-retry" class="quiet" type="button" hidden>Retry loading files</button>
+              <ul id="lecture-documents-list" aria-label="Files in this lecture"></ul>
+            </div>
+            <div class="lecture-workspace">
+              <details id="saved-reading">
+              <summary id="saved-reading-label">Read lecture</summary>
+              <p id="saved-preview-status" role="status" hidden></p>
+              <pre id="saved-text" class="saved-text" hidden></pre>
+              <img id="saved-image" class="saved-image" hidden>
+              <iframe id="saved-pdf" class="saved-pdf" title="Lecture PDF preview" hidden></iframe>
+              <a class="button secondary" id="saved-download" download>Download lecture</a>
+              </details>
+              <div id="saved-practice"></div>
+            </div>
+          </article>
+          <section id="multi-practice" hidden>
+            <h3>Multi-lecture Viva</h3>
+            <div id="multi-practice-slot"></div>
+            <ol id="session-results" class="session-results" hidden aria-label="Viva feedback by lecture"></ol>
+          </section>
+          </div>
+          </div>
+        </section>
+        <section id="library" class="panel">
+          <div id="local-import-panel" hidden>
+            <h2>Add local lectures</h2>
+            <p>Choose PDF, Word, or text files from your computer, including files synced to your PC from Drive.</p>
+            <form id="local-import">
+              <label for="local-class">Class</label>
+              <input id="local-class" maxlength="150" required placeholder="For example, Prosthodontics">
+              <label for="local-drop">Paste or drop lecture files</label>
+              <textarea id="local-drop" rows="2" aria-describedby="local-drop-help" placeholder="Paste or drop a PDF or Word file here"></textarea>
+              <p id="local-drop-help" class="fine">Copy the file itself, then click the field and press Ctrl+V.</p>
+              <label for="local-files">Or browse for files</label>
+              <input id="local-files" type="file" accept=".pdf,.doc,.docx,.txt" multiple>
+              <ul id="local-file-list" class="local-file-list" aria-label="Selected lecture files" hidden></ul>
+              <button id="local-import-submit" type="submit" disabled>Add lectures</button>
+            </form>
+            <p id="local-import-status" class="status" role="status" hidden></p>
+            <button id="local-start-added" type="button" hidden>Practise the last added lecture</button>
+          </div>
+          <div id="cloud-import-panel">
+          <h2>Import from OneNote</h2>
+          <p>Choose a notebook, class or lecture. Sync again to update your saved copies when OneNote changes.</p>
+          <p id="last-sync" hidden></p>
+          <form id="import-form">
+            <div class="field"><label for="notebook">Notebook</label>
+            <select id="notebook" disabled><option value="">Choose a notebook</option></select></div>
+            <div class="field"><label for="section">Class</label>
+            <select id="section" disabled><option value="">All classes in notebook</option></select></div>
+            <div class="field"><label for="lecture">Lecture</label>
+            <select id="lecture" disabled><option value="">All lectures in class</option></select></div>
+            <div class="saved-study-actions">
+              <button id="import" type="submit" disabled>Sync from OneNote</button>
+              <button id="stop-import" type="button" class="quiet" hidden>Stop after current lecture</button>
+            </div>
+          </form>
+          <p id="import-status" class="status" role="status" hidden></p>
+          <details id="import-issues" hidden><summary>Lectures and classes to check</summary><ul></ul></details>
+          <div class="import-result" id="import-result" hidden>
+            <strong id="import-title"></strong>
+            <a class="button" href="#viva">Practise this lecture</a>
+            <a id="drive-link" target="_blank" rel="noopener noreferrer" hidden>Open Drive copy</a>
+            <ul id="drive-files" hidden aria-label="Files saved to Google Drive"></ul>
+            <a id="source-link" target="_blank" rel="noopener noreferrer" hidden>Open OneNote source</a>
+          </div>
+          </div>
+        </section>
+        <section id="account-settings" class="panel" aria-labelledby="accounts-heading">
+          <h2 id="accounts-heading">Connected accounts</h2>
+          <div id="cloud-accounts" class="accounts">
+            <a id="microsoft" class="connection" href="/oauth/microsoft/start">Connect OneNote</a>
+            <a id="google" class="connection" href="/oauth/google/start">Connect Google Drive</a>
+            <button id="disconnect" class="quiet" type="button" hidden>Disconnect OneNote and Drive</button>
+            <button class="quiet" type="button" data-passkey="register" hidden>Set up a passkey</button>
+            <p class="passkey-status" data-passkey-status role="status" hidden></p>
+            <form id="signout" method="post" action="/auth/signout" hidden><button class="quiet" type="submit">Sign out</button></form>
+          </div>
+          <div id="local-chatgpt" class="field" hidden>
+            <p id="local-account" role="status"></p>
+            <button id="local-signin" data-oai-siwc-button type="button">Continue with ChatGPT</button>
+            <button id="local-signout" class="quiet" type="button" hidden>Disconnect ChatGPT</button>
+            <div id="local-model-row" class="field" hidden>
+              <label for="local-model">ChatGPT model</label>
+              <select id="local-model"></select>
+            </div>
+            <a href="https://chatgpt.com/#settings/Usage">Manage plan usage in ChatGPT</a>
+          </div>
+          <h2>Viva connection</h2>
+          <p>Test the connection using a fictional lecture. This sends no saved notes or answers.</p>
+          <button id="tutor-check" type="button" class="quiet">Test AI connection</button>
+          <p id="tutor-check-status" class="status" role="status" hidden></p>
+        </section>
+        <section id="viva" class="panel practice">
+          <a class="back-link" href="#saved">← Lecture library</a>
+          <h2 id="practice-title" tabindex="-1">Practice setup</h2>
+          <div id="guided-viva-context" class="saved-study-actions" hidden>
+            <strong id="guided-viva-topic" data-keep-language></strong>
+            <a class="button secondary" href="#saved">Back to guided revision</a>
+          </div>
+          <p id="practice-source" class="practice-source" hidden></p>
+          <p id="viva-progress" hidden></p>
+          <p id="viva-help">Checking practice availability…</p>
+          <div class="field" id="viva-mode-row" hidden><label for="viva-mode">Mode</label>
+            <select id="viva-mode"><option value="practice">Practice</option><option value="mock">Mock exam</option></select></div>
+          <div class="field" id="question-format-row" hidden><label for="question-format">Question type</label>
+            <select id="question-format"><option value="short-answer">Short answer</option><option value="multiple-choice">Multiple choice</option><option value="true-false">True or false</option></select></div>
+          <div class="field" id="question-count-row" hidden><label for="delivery-mode">Session format</label>
+            <select id="delivery-mode"><option value="oral">Oral practice · one at a time</option><option value="set">Question set</option></select>
+            <div class="field" id="question-slider" hidden><label for="question-count">Number of questions</label>
+              <input type="range" id="question-count" min="1" max="50" value="1"><output id="question-count-value" for="question-count">1</output></div>
+          </div>
+          <div class="field" id="viva-document-row" hidden><label for="viva-document">Document for Viva</label>
+            <select id="viva-document" aria-describedby="viva-document-status"></select>
+            <p id="viva-document-status" class="status" role="status" hidden></p>
+            <button id="viva-document-retry" type="button" class="quiet" hidden>Retry loading documents</button></div>
+          <label class="consent" id="consent-row" hidden><input type="checkbox" id="consent"> <span id="consent-copy">Allow the tutor to process this lecture and my answer.</span></label>
+          <details id="ocr-panel" hidden>
+            <summary>Scanned PDF text</summary>
+            <div class="field"><label for="ocr-language">Scan language</label>
+              <select id="ocr-language"><option value="spa">Spanish</option><option value="cat">Catalan</option><option value="eng">English</option></select></div>
+            <button id="ocr-read" class="quiet" type="button">Read scanned pages</button>
+            <button id="ocr-stop" class="quiet" type="button" hidden>Pause</button>
+            <p id="ocr-status" class="status" role="status" hidden></p>
+            <div id="ocr-results" hidden>
+              <div class="field"><label for="ocr-page">Preview page</label><select id="ocr-page"></select></div>
+              <pre id="ocr-preview" class="saved-text"></pre>
+              <div class="field"><label for="ocr-rotation">Rotate page before retrying</label>
+                <select id="ocr-rotation"><option value="0">No rotation</option><option value="90">90° clockwise</option><option value="180">180°</option><option value="270">90° counterclockwise</option></select></div>
+              <button id="ocr-retry" class="quiet" type="button">Retry this page</button>
+              <button id="ocr-use" type="button">Use readable text for Viva</button>
+            </div>
+          </details>
+          <button type="button" id="start" aria-describedby="viva-help" disabled>Start viva</button>
+          <p id="viva-status" class="status" role="status" hidden></p>
+          <form id="question-set" hidden>
+            <p id="question-set-summary" class="notice" role="status" hidden></p>
+            <div id="question-set-items"></div>
+            <button id="save-quiz" class="quiet" type="button">Save and exit</button>
+            <button id="continue-quiz-generation" class="quiet" type="button" hidden>Continue generating questions</button>
+            <button id="grade-question-set" type="submit">Submit question set</button>
+            <div id="question-set-actions" class="saved-study-actions" hidden>
+              <button id="new-question-set" class="quiet" type="button">Start another set</button>
+              <a class="button secondary" href="#review">Open Review</a>
+            </div>
+          </form>
+          <form id="answer-form" hidden>
+            <p class="question" id="question"></p>
+            <button id="viva-hint" class="quiet" type="button" hidden>Get a hint</button>
+            <p id="hint-text" class="fine" hidden></p>
+            <div class="field" id="written-answer"><label for="answer">Your answer</label>
+              <textarea id="answer" rows="4" maxlength="3000" required></textarea></div>
+            <fieldset id="answer-choices" aria-describedby="question" hidden><legend>Choose one answer</legend><div id="choice-list"></div></fieldset>
+            <button type="submit">Get feedback</button>
+          </form>
+          <p id="viva-feedback" class="question" hidden></p>
+          <blockquote id="viva-evidence" hidden></blockquote>
+          <button id="next-question" type="button" hidden>Next question</button>
+          <button id="next-viva" type="button" hidden>Next lecture</button>
+        </section>
+        <section id="review" class="panel review">
+          <p id="review-status" role="status">Your feedback will appear after your first answer.</p>
+          <section id="review-due" hidden><h2>Ready to revisit</h2><div id="due-list" class="review-list"></div></section>
+          <section id="review-history" hidden><h2>Practice history</h2><div id="history-list" class="review-list"></div></section>
+          <button id="more-review" class="quiet" type="button" hidden>Load older attempts</button>
+          <details id="legacy-review" hidden><summary>Earlier feedback</summary><div></div></details>
+        </section>
+      </div>
+    </main>
+  </div>
+  <script type="module" src="/auth/passkey.js"></script>
+</body>
+</html>
