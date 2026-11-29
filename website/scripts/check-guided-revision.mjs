@@ -57,6 +57,7 @@ const guidedSource = { subject: topic.subject, fileId: "sample" };
 const generate = (material = guideMaterial, focus = topic.title) => generatePracticeQuestion(env, owner, guidedSource, material, { focus });
 for (const focus of ["Ángulo SNA", "Ortodoncia interceptiva"]) await assert.rejects(generate(guideMaterial, focus), { status: 422 });
 await assert.rejects(generate({ type: "input_text", text: "Title=Prótesis pediátrica\n# Prótesis pediátrica\nOtro contenido disponible." }), { status: 422 });
+await assert.rejects(generate({ type: "input_text", text: "> - **Título** : Prótesis pediátrica\nOtro contenido disponible." }), { status: 422 });
 assert.equal(generated, 0);
 assert.equal((await generate()).question, valid.question);
 assert.equal(generated, 1);
