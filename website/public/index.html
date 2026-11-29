@@ -49,17 +49,80 @@
         </section>
         <section id="saved" class="panel saved-library">
           <div class="library-toolbar">
-          <div class="saved-heading">
-            <h2>Browse lectures</h2>
-            <button id="saved-refresh" class="quiet" type="button" hidden>Refresh</button>
+            <div class="library-class-bar">
+              <div id="saved-subjects" class="field" hidden>
+                <label for="saved-subject">Class</label>
+                <select id="saved-subject"></select>
+                <button id="saved-more-subjects" class="quiet" type="button" hidden>More classes</button>
+              </div>
+              <div class="library-quick-actions">
+                <button id="resume-quiz" class="quiet" type="button" hidden>Resume saved quiz</button>
+                <button id="saved-refresh" class="quiet" type="button" hidden>Refresh</button>
+              </div>
+            </div>
+            <nav class="library-tools" aria-label="Class study tools">
+              <a href="#saved" data-library-tool="saved">Lectures</a>
+              <a href="#ask" data-library-tool="ask" data-hosted-tool>Ask my class</a>
+              <a href="#guided" data-library-tool="guided" data-hosted-tool>Guided revision</a>
+              <a href="#spotters" data-library-tool="spotters" data-hosted-tool>Visual spotters</a>
+              <a href="#past-exams" data-library-tool="past-exams">Past exams</a>
+            </nav>
+            <details id="study-progress" hidden>
+              <summary>Study progress sync</summary>
+              <p id="study-progress-status" role="status"></p>
+              <div id="study-progress-conflicts"></div>
+              <button id="study-progress-now" class="quiet" type="button">Sync now</button>
+            </details>
           </div>
-          <form id="library-search" class="library-search">
-            <label for="lecture-search">Search lecture titles</label>
-            <div class="saved-study-actions"><input id="lecture-search" type="search" maxlength="150" required>
-              <button type="submit" class="quiet">Search</button></div>
-          </form>
-          <p id="search-status" role="status" hidden></p>
-          <ul id="search-results" class="saved-lectures" aria-label="Lecture search results" hidden></ul>
+          <p id="library-tool-status" role="status" hidden></p>
+          <section id="library-ask" class="library-tool-panel" aria-labelledby="library-ask-title" hidden>
+            <h2 id="library-ask-title">Ask my class</h2>
+          <details id="class-search" hidden>
+            <summary>Ask my class</summary>
+            <form id="class-search-form">
+              <div class="field"><label for="class-search-query">Search inside the selected class</label>
+                <input id="class-search-query" type="search" maxlength="300" required></div>
+              <div class="field"><label for="class-search-lecture">Lecture scope</label>
+                <select id="class-search-lecture"><option value="">All lectures in this class</option></select></div>
+              <div class="saved-study-actions">
+                <label class="check"><input id="class-search-ocr" type="checkbox"> Read scanned pages (slower)</label>
+                <div class="field"><label for="class-search-language">Scan language</label>
+                  <select id="class-search-language"><option value="spa">Spanish</option><option value="cat">Catalan</option><option value="eng">English</option></select></div>
+              </div>
+              <div class="saved-study-actions"><button id="class-search-submit" type="submit">Find passages</button>
+                <button id="class-search-stop" class="quiet" type="button" hidden>Stop searching</button></div>
+            </form>
+            <p id="class-search-status" role="status"></p>
+            <details id="class-search-issues" hidden><summary>Files and pages excluded from search</summary><ul id="class-search-warning-list"></ul></details>
+            <div id="class-search-ai" hidden>
+              <label class="check"><input id="class-search-consent" type="checkbox"> Allow the tutor to process the matching excerpts</label>
+              <button id="class-search-explain" class="quiet" type="button" disabled>Explain from sources</button>
+            </div>
+            <div id="class-search-answer" aria-live="polite"></div>
+            <ol id="class-search-results" aria-label="Matching passages"></ol>
+          </details>
+          </section>
+          <section id="library-guided" class="library-tool-panel" aria-labelledby="library-guided-title" hidden>
+            <h2 id="library-guided-title">Guided revision</h2>
+          <details id="guided-revision" hidden>
+            <summary>Guided revision</summary>
+            <form id="guided-topic-form" class="saved-study-actions">
+              <div class="field"><label for="guided-topic-title">Add a topic to practise</label>
+                <input id="guided-topic-title" list="guided-suggestions" maxlength="120" required></div>
+              <datalist id="guided-suggestions"></datalist>
+              <button type="submit" class="quiet">Add topic</button>
+            </form>
+            <p id="guided-status" role="status"></p>
+            <ol id="guided-topics" aria-label="Revision topics"></ol>
+            <section id="guided-practice" aria-labelledby="guided-practice-title" hidden>
+              <h3 id="guided-practice-title" tabindex="-1">Practise a saved question</h3>
+              <div id="guided-question"></div>
+            </section>
+          </details>
+          </section>
+          <section id="library-spotters" class="library-tool-panel" aria-labelledby="library-spotters-title" hidden>
+            <h2 id="library-spotters-title">Visual spotters</h2>
+            <a class="spotter-library-link" href="#saved">Choose a lecture PDF</a>
           <details id="visual-spotters" hidden>
             <summary>Visual spotters</summary>
             <p id="spotter-status" role="status"></p>
@@ -117,73 +180,13 @@
             </section>
             <ol id="spotter-list" aria-label="Saved visual spotters"></ol>
           </details>
-          <details id="guided-revision" hidden>
-            <summary>Guided revision</summary>
-            <form id="guided-topic-form" class="saved-study-actions">
-              <div class="field"><label for="guided-topic-title">Add a topic to practise</label>
-                <input id="guided-topic-title" list="guided-suggestions" maxlength="120" required></div>
-              <datalist id="guided-suggestions"></datalist>
-              <button type="submit" class="quiet">Add topic</button>
-            </form>
-            <p id="guided-status" role="status"></p>
-            <ol id="guided-topics" aria-label="Revision topics"></ol>
-            <section id="guided-practice" aria-labelledby="guided-practice-title" hidden>
-              <h3 id="guided-practice-title" tabindex="-1">Practise a saved question</h3>
-              <div id="guided-question"></div>
-            </section>
-          </details>
-          <details id="class-search" hidden>
-            <summary>Ask my class</summary>
-            <form id="class-search-form">
-              <div class="field"><label for="class-search-query">Search inside the selected class</label>
-                <input id="class-search-query" type="search" maxlength="300" required></div>
-              <div class="field"><label for="class-search-lecture">Lecture scope</label>
-                <select id="class-search-lecture"><option value="">All lectures in this class</option></select></div>
-              <div class="saved-study-actions">
-                <label class="check"><input id="class-search-ocr" type="checkbox"> Read scanned pages (slower)</label>
-                <div class="field"><label for="class-search-language">Scan language</label>
-                  <select id="class-search-language"><option value="spa">Spanish</option><option value="cat">Catalan</option><option value="eng">English</option></select></div>
-              </div>
-              <div class="saved-study-actions"><button id="class-search-submit" type="submit">Find passages</button>
-                <button id="class-search-stop" class="quiet" type="button" hidden>Stop searching</button></div>
-            </form>
-            <p id="class-search-status" role="status"></p>
-            <details id="class-search-issues" hidden><summary>Files and pages excluded from search</summary><ul id="class-search-warning-list"></ul></details>
-            <div id="class-search-ai" hidden>
-              <label class="check"><input id="class-search-consent" type="checkbox"> Allow the tutor to process the matching excerpts</label>
-              <button id="class-search-explain" class="quiet" type="button" disabled>Explain from sources</button>
-            </div>
-            <div id="class-search-answer" aria-live="polite"></div>
-            <ol id="class-search-results" aria-label="Matching passages"></ol>
-          </details>
-          </div>
-          <div class="saved-layout">
-          <div class="saved-choices">
-          <p id="saved-status" role="status">Loading lectures…</p>
-          <div id="saved-subjects" class="field" hidden>
-            <label for="saved-subject">Class</label>
-            <select id="saved-subject"></select>
-            <button id="saved-more-subjects" class="quiet" type="button" hidden>More classes</button>
-          </div>
-          <ul id="saved-lectures" class="saved-lectures" aria-label="Lectures in this class" hidden></ul>
-          <button id="saved-more-files" class="quiet" type="button" hidden>Load more lectures</button>
-          <div id="saved-study-actions" class="saved-study-actions" hidden>
-            <button id="class-quiz" class="quiet" type="button">Quiz this class</button>
-            <button id="select-practice" class="quiet" type="button" aria-pressed="false">Select lectures for Viva</button>
-            <button id="practice-selected" type="button" hidden>Practice selected lectures</button>
-            <button id="selected-quiz" class="quiet" type="button" hidden>Quiz selected lectures</button>
-            <span id="selection-count" role="status" hidden></span>
-          </div>
-          <button id="resume-quiz" class="quiet" type="button" hidden>Resume saved quiz</button>
-          <details id="study-progress" hidden>
-            <summary>Study progress sync</summary>
-            <p id="study-progress-status" role="status"></p>
-            <div id="study-progress-conflicts"></div>
-            <button id="study-progress-now" class="quiet" type="button">Sync now</button>
-          </details>
+          </section>
+          <section id="library-past-exams" class="library-tool-panel" aria-labelledby="library-past-exams-title" hidden>
+            <h2 id="library-past-exams-title">Past exams</h2>
           <details id="past-exams" hidden>
             <summary>Past exams</summary>
             <p id="past-bank-count" role="status"></p>
+            <button id="practise-past-exams" type="button" hidden>Practise past exams</button>
             <button id="edit-past-bank" class="quiet" type="button" hidden>Review saved questions</button>
             <form id="past-exam-import">
               <label for="past-exam-file">Import an exam paper</label>
@@ -200,6 +203,29 @@
               <button type="submit">Save selected questions</button>
             </form>
           </details>
+          </section>
+          <section id="library-saved" class="library-tool-panel" aria-label="Lectures">
+            <div id="library-title-search">
+          <form id="library-search" class="library-search">
+            <label for="lecture-search">Search lecture titles</label>
+            <div class="saved-study-actions"><input id="lecture-search" type="search" maxlength="150" required>
+              <button type="submit" class="quiet">Search</button></div>
+          </form>
+          <p id="search-status" role="status" hidden></p>
+          <ul id="search-results" class="saved-lectures" aria-label="Lecture search results" hidden></ul>
+            </div>
+          <div class="saved-layout">
+          <div class="saved-choices">
+          <p id="saved-status" role="status">Loading lectures…</p>
+          <ul id="saved-lectures" class="saved-lectures" aria-label="Lectures in this class" hidden></ul>
+          <button id="saved-more-files" class="quiet" type="button" hidden>Load more lectures</button>
+          <div id="saved-study-actions" class="saved-study-actions" hidden>
+            <button id="class-quiz" class="quiet" type="button">Quiz this class</button>
+            <button id="select-practice" class="quiet" type="button" aria-pressed="false">Select lectures for Viva</button>
+            <button id="practice-selected" type="button" hidden>Practice selected lectures</button>
+            <button id="selected-quiz" class="quiet" type="button" hidden>Quiz selected lectures</button>
+            <span id="selection-count" role="status" hidden></span>
+          </div>
           </div>
           <div class="saved-work">
           <section id="quiz-sources" class="saved-detail" hidden aria-labelledby="quiz-sources-heading">
@@ -221,6 +247,10 @@
           </section>
           <article id="saved-detail" class="saved-detail" hidden>
             <h3 id="saved-title" tabindex="-1"></h3>
+            <div class="lecture-primary-actions saved-study-actions">
+              <button id="study-selected-lecture" type="button" hidden>Study this lecture</button>
+              <button id="ask-selected-lecture" class="quiet" type="button" hidden>Ask about this lecture</button>
+            </div>
             <div class="lecture-documents">
               <h4>Study materials</h4>
               <p id="lecture-documents-status" role="status" hidden></p>
@@ -246,6 +276,7 @@
           </section>
           </div>
           </div>
+          </section>
         </section>
         <section id="library" class="panel">
           <div id="local-import-panel" hidden>
@@ -322,7 +353,7 @@
           <h2 id="practice-title" tabindex="-1">Practice setup</h2>
           <div id="guided-viva-context" class="saved-study-actions" hidden>
             <strong id="guided-viva-topic" data-keep-language></strong>
-            <a class="button secondary" href="#saved">Back to guided revision</a>
+            <a class="button secondary" href="#guided">Back to guided revision</a>
           </div>
           <p id="practice-source" class="practice-source" hidden></p>
           <p id="viva-progress" hidden></p>
