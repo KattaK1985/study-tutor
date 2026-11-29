@@ -6,7 +6,9 @@ const consent = el("consent");
 const state = { status: {}, imported: null, question: null, previousQuestions: [], busy: false, reviewItems: [], reviewNext: null, due: [] };
 let importTask = null;
 const localFiles = new Map();
-const workspaceLinks = document.querySelectorAll("nav a");
+const workspaceLinks = document.querySelectorAll("aside nav a");
+const libraryLinks = document.querySelectorAll("[data-library-tool]");
+const libraryViews = { saved: null, ask: "class-search", guided: "guided-revision", spotters: "visual-spotters", "past-exams": "past-exams" };
 const quizFormats = ["short-answer", "multiple-choice", "true-false"];
 const mixedFormat = new Option("Mixed formats", "mixed");
 const draftKey = "study-tutor-quiz-draft-v1";
@@ -103,10 +105,36 @@ function questionSetMode() {
   return Boolean(state.quizSetup || el("delivery-mode").value === "set" || Number(el("question-count").value) > 1);
 }
 
+function showLibraryTool(route) {
+  const hosted = !state.status.demo && !state.status.localChatGPT;
+  const supported = route === "saved" || (route === "past-exams" ? !state.status.demo : hosted);
+  const active = supported && Object.hasOwn(libraryViews, route) ? route : "saved";
+  for (const link of libraryLinks) {
+    const tool = link.dataset.libraryTool;
+    link.hidden = (link.hasAttribute("data-hosted-tool") && !hosted) || (tool === "past-exams" && Boolean(state.status.demo));
+    if (tool === active) link.setAttribute("aria-current", "page");
+    else link.removeAttribute("aria-current");
+    el("library-" + tool).hidden = tool !== active;
+  }
+  const toolStatus = el("library-tool-status");
+  const available = active === "saved" || (state.status.google && el("saved-subject").value);
+  toolStatus.hidden = Boolean(available);
+  if (!available) toolStatus.textContent = state.status.google ? "Choose a class to use this tool." :
+    state.status.localChatGPT ? "Add a lecture to create a class." : "Connect Google Drive in Sync & settings to use this tool.";
+  const tool = libraryViews[active] && el(libraryViews[active]);
+  if (available && tool && !tool.hidden) tool.open = true;
+}
+
+function openLibraryTool(route) {
+  location.hash = route;
+  highlightSection();
+}
+
 function highlightSection() {
   const titles = { home: "Study from your lectures", saved: "Lecture library", review: "Review", library: "Sync & settings", viva: "Viva practice" };
   const requested = location.hash.slice(1);
-  const current = Object.hasOwn(titles, requested) ? requested : "home";
+  const inStudyTools = Object.hasOwn(libraryViews, requested);
+  const current = inStudyTools ? "saved" : Object.hasOwn(titles, requested) ? requested : "home";
   const practice = el("viva");
   const inLibrary = el("saved").contains(practice);
   const pickLocalLecture = current === "viva" && state.status.localChatGPT && !state.imported && !state.session;
@@ -118,6 +146,7 @@ function highlightSection() {
   el("saved").classList.toggle("practice-view", embeddedPractice);
   el("account-settings").hidden = view !== "library";
   practice.hidden = view !== "viva";
+  if (view === "saved" || embeddedPractice) showLibraryTool(inStudyTools ? requested : "saved");
   for (const link of workspaceLinks) {
     if (link.hash === "#" + current) link.setAttribute("aria-current", "location");
     else link.removeAttribute("aria-current");
@@ -202,6 +231,10 @@ function controls() {
   }
   el("practice-title").textContent = set ? "Question set" : state.question ? "Oral practice" : "Practice setup";
   const source = state.imported;
+  el("study-selected-lecture").hidden = !source?.key || source.canPractice === false;
+  el("study-selected-lecture").disabled = state.busy;
+  el("ask-selected-lecture").hidden = !source?.key || !state.status.google || Boolean(state.status.demo || state.status.localChatGPT);
+  el("ask-selected-lecture").disabled = state.busy;
   el("guided-viva-context").hidden = !source?.guided;
   el("guided-viva-topic").textContent = source?.guided?.title ?? "";
   const sourceFile = (source?.documents ?? source?.files ?? []).find(file => file.id === source?.documentId);
@@ -721,7 +754,10 @@ function renderLectureDocuments(active) {
       spotter.textContent = "Make spotter";
       spotter.setAttribute("aria-label", "Make spotter from " + file.title);
       spotter.addEventListener("click", () => void loadVisualSpotters().then(editor => {
-        if (active === state.imported) return editor.openEditor(file, active.reference.subject);
+        if (active === state.imported) {
+          openLibraryTool("spotters");
+          return editor.openEditor(file, active.reference.subject);
+        }
       }).catch(() => status("Visual spotters could not load. Refresh the page and try again.", true)));
       actions.append(spotter);
     }
@@ -896,7 +932,6 @@ async function loadSavedFiles(append = false) {
   const priorGroup = saved.selection;
   if (!append) {
     el("quiz-sources").hidden = true;
-    el("past-exams").open = false;
     el("past-exam-preview").hidden = true;
     el("past-exam-status").textContent = "";
     el("past-exam-file").value = "";
@@ -908,6 +943,7 @@ async function loadSavedFiles(append = false) {
     savedLectures.hidden = true;
     closeSavedLecture();
   }
+  if (Object.hasOwn(libraryViews, location.hash.slice(1))) showLibraryTool(location.hash.slice(1));
   moreFiles.hidden = true;
   if (!subject) return;
   savedStatus.textContent = "Loading saved files…";
@@ -1005,6 +1041,22 @@ savedLectures.addEventListener("click", (event) => {
   openSavedLecture(button.value);
   el(location.hash === "#viva" ? "practice-title" : "saved-title").focus();
 });
+el("study-selected-lecture").addEventListener("click", () => {
+  if (state.busy || !state.imported?.key) return;
+  location.hash = "viva";
+  highlightSection();
+  el("practice-title").focus();
+});
+el("ask-selected-lecture").addEventListener("click", () => {
+  const group = saved.groups.get(saved.selection);
+  if (!group || state.busy || el("class-search").hidden || el("class-search-form").hidden) return;
+  openLibraryTool("ask");
+  const scope = el("class-search-lecture");
+  if (![...scope.options].some(option => option.value === group.id)) scope.add(new Option(group.title, group.id));
+  scope.value = group.id;
+  scope.dispatchEvent(new Event("change"));
+  el("class-search-query").focus();
+});
 savedReading.addEventListener("toggle", () => void readSavedLecture());
 el("saved-refresh").addEventListener("click", () => void loadSavedSubjects());
 moreSubjects.addEventListener("click", () => void loadSavedSubjects({ append: true }));
@@ -1062,6 +1114,7 @@ function renderPastBank(subject) {
   const count = examBank(subject).length;
   el("past-bank-count").textContent = `${count} saved past-exam questions.${progressSync ? "" : " Stored in this browser."}`;
   el("edit-past-bank").hidden = !count;
+  el("practise-past-exams").hidden = !count;
 }
 
 function previewPastExams(questions, replace = false) {
@@ -1154,7 +1207,7 @@ el("past-exam-preview").addEventListener("submit", event => {
   void progressSync?.sync();
 });
 
-function configureQuizSources(selected = false) {
+function configureQuizSources(selected = false, initialKind = "lectures") {
   if (!savedSubject.value || state.busy) return;
   const subject = savedSubject.value;
   const classTitle = savedSubject.selectedOptions[0].textContent;
@@ -1208,6 +1261,10 @@ function configureQuizSources(selected = false) {
     }));
     const hasBank = Boolean(examBank(subject).length);
     for (const option of el("quiz-kind").options) option.disabled = option.value !== "lectures" && !hasBank;
+    if (initialKind === "past" && hasBank) {
+      el("quiz-kind").value = "past";
+      el("class-question-count").value = String(Math.min(10, examBank(subject).length));
+    }
     el("quiz-sources-form").hidden = false;
     describeQuizSources();
   }, report);
@@ -1229,6 +1286,11 @@ function describeQuizSources() {
 }
 
 el("class-quiz").addEventListener("click", () => configureQuizSources());
+el("practise-past-exams").addEventListener("click", () => {
+  if (state.busy || !examBank(savedSubject.value).length) return;
+  openLibraryTool("saved");
+  configureQuizSources(false, "past");
+});
 el("selected-quiz").addEventListener("click", () => configureQuizSources(true));
 el("class-question-count").addEventListener("input", describeQuizSources);
 el("quiz-kind").addEventListener("change", describeQuizSources);
@@ -2310,18 +2372,20 @@ async function initializeLocal() {
 
 run("Opening your workspace…", async () => {
   state.status = await call("status");
+  highlightSection();
   if (state.status.localChatGPT) return initializeLocal();
   const { microsoft, google, demo, googleLogin } = state.status;
   if (google && !demo) void initializeProgressSync();
   if (google && !demo) {
-    void loadVisualSpotters().catch(() => status("Visual spotters could not load. Refresh the page and try again.", true));
+    void loadVisualSpotters().then(highlightSection).catch(() => status("Visual spotters could not load. Refresh the page and try again.", true));
     void import("/class-search.js").then(({ setupClassSearch }) => setupClassSearch({ subjectSelect: savedSubject, call,
       contentUrl: savedContentUrl, provider: () => state.status.tutor && state.status.tutorProvider,
       listedLectures: () => [...saved.groups.values()],
-    })).catch(() => {
+    })).then(highlightSection).catch(() => {
       el("class-search").hidden = false;
       el("class-search-form").hidden = true;
       el("class-search-status").textContent = "Class search could not load. Refresh the page and try again.";
+      highlightSection();
     });
     void import("/guided-revision.js").then(({ setupGuidedRevision }) => {
       guidedRevision = setupGuidedRevision({ classSelect: savedSubject, call, examBank,
@@ -2329,7 +2393,7 @@ run("Opening your workspace…", async () => {
         teach(title) {
           const panel = el("class-search");
           if (panel.hidden || el("class-search-form").hidden) return status("Refresh the page to open class search.", true);
-          panel.open = true;
+          openLibraryTool("ask");
           el("class-search-lecture").value = "";
           const query = el("class-search-query");
           query.value = title;
@@ -2351,10 +2415,12 @@ run("Opening your workspace…", async () => {
           el("practice-title").focus();
         },
       });
+      highlightSection();
     }).catch(() => {
       el("guided-revision").hidden = false;
       el("guided-topic-form").hidden = true;
       el("guided-status").textContent = "Guided revision could not load. Refresh the page and try again.";
+      highlightSection();
     });
   }
   void loadSavedSubjects();

@@ -75,6 +75,19 @@ p { color: var(--muted); }
 .local-study-mode #start { min-height: 2.75rem; }
 .library-search { margin: .9rem 0; }
 .library-search input { flex: 1 1 16rem; max-width: 32rem; }
+.library-class-bar { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: .75rem 1rem; }
+.library-class-bar #saved-subjects { flex: 1 1 18rem; margin: 0; }
+.library-quick-actions { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; }
+.library-quick-actions #resume-quiz { margin: 0; }
+.library-tools { display: flex; align-items: end; flex-wrap: wrap; gap: .35rem; margin-top: 1.1rem; border-bottom: 1px solid var(--line); }
+.library-tools a { display: block; padding: .65rem .8rem; color: var(--muted); border-bottom: 3px solid transparent; text-decoration: none; }
+.library-tools a:is(:hover, [aria-current="page"]) { color: var(--ink); background: var(--selected); }
+.library-tools a[aria-current="page"] { border-color: var(--accent); font-weight: 700; }
+.library-toolbar #study-progress { margin-top: .65rem; }
+.library-tool-panel:not(#library-saved) { max-width: 60rem; padding-top: 1.1rem; }
+.library-tool-panel > details > summary { display: none; }
+.lecture-primary-actions { margin: .75rem 0; }
+.spotter-library-link { display: inline-block; margin-top: .45rem; }
 .lecture-workspace { display: grid; gap: 1rem; }
 .lecture-workspace details:not([open]) { grid-column: 1 / -1; }
 .lecture-workspace details:not([open]) + div { grid-column: 1 / -1; }
@@ -312,7 +325,7 @@ body:has(.display-toolbar) { padding-top: 3.85rem; }
 .file-actions button, .file-actions .button { font-size: .88rem; }
 .saved-library:not(.practice-view) #multi-practice { display: none; }
 .saved-library.practice-view { background: transparent; border: 0; padding: 0; }
-.practice-view .library-toolbar, .practice-view .saved-choices, .practice-view #saved-title,
+.practice-view .library-toolbar, .practice-view #library-title-search, .practice-view .saved-choices, .practice-view #saved-title, .practice-view .lecture-primary-actions,
 .practice-view .lecture-documents, .practice-view #saved-reading, .practice-view #local-viva-empty { display: none; }
 .practice-view .saved-layout { display: block; margin: 0; }
 .practice, #multi-practice { max-width: 52rem; margin-inline: auto; width: 100%; }
@@ -339,4 +352,6 @@ body:has(.display-toolbar) { padding-top: 3.85rem; }
 input[type="radio"] { accent-color: var(--accent); }
 @media (max-width: 760px) {
   .saved-layout .saved-choices { padding: 0 0 .75rem; border: 0; border-bottom: 1px solid var(--line); }
+  .library-tools { display: grid; grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr)); align-items: stretch; }
+  .library-tools a { display: grid; align-items: center; min-height: 2.75rem; padding: .45rem .55rem; }
 }
