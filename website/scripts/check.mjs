@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
+import { mock } from "node:test";
 import worker from "../src/worker.mjs";
 import { browseMicrosoft, importPage, savedContent, savedLibrary, savedStudyMaterial } from "../src/sources.mjs";
-import { b64, browserKey } from "../src/oauth.mjs";
+import { b64, browserKey, uniformRandomInt } from "../src/oauth.mjs";
 
 const origin = "https://study.example.com";
 const env = {
@@ -233,6 +234,38 @@ const syncEnv = { DB: { prepare(sql) {
     };
   } };
 } } };
+const drawRandom = crypto.getRandomValues.bind(crypto);
+const samples = [0xffffffff, 0, 0xffffffff, 0xfffffffe, 0xffffffff];
+const stubRandom = mock.method(crypto, "getRandomValues", array => {
+  if (!(array instanceof Uint32Array)) return drawRandom(array);
+  assert.ok(samples.length);
+  array[0] = samples.shift();
+  return array;
+});
+const phoneEnv = { ...googleSite, DB: { ...syncEnv.DB, batch: queries => Promise.all(queries.map(query => query.run())) } };
+const phonePost = (action, data, cookie = "") => worker.fetch(new Request(origin + "/auth/phone/" + action, {
+  method: "POST", headers: { origin, cookie, "content-type": "application/json" }, body: JSON.stringify(data),
+}), phoneEnv);
+let qr;
+let phoneCookie;
+try {
+  const started = await phonePost("start", {});
+  assert.equal(started.status, 200);
+  qr = await started.json();
+  phoneCookie = started.headers.getSetCookie()[0].split(";")[0];
+  assert.equal(qr.code, "000000");
+  assert.match(qr.image, /^data:image\/svg\+xml;base64,/);
+  assert.equal(uniformRandomInt(3), 2);
+  assert.equal(uniformRandomInt(4), 3);
+  assert.equal(samples.length, 0);
+} finally { stubRandom.mock.restore(); }
+assert.equal((await phonePost("options", { token: qr.token, code: "000001" })).status, 403);
+assert.equal((await phonePost("options", { token: qr.token, code: qr.code })).status, 409);
+assert.equal((await phonePost("claim", { token: qr.token }, phoneCookie)).status, 202);
+db.prepare("UPDATE phone_signins SET subject=? WHERE token=?").run("fixture-approved-subject", qr.token);
+assert.equal((await phonePost("claim", { token: qr.token }, phoneCookie)).status, 200);
+assert.equal((await phonePost("claim", { token: qr.token }, phoneCookie)).status, 410);
+
 const originalRewriter = globalThis.HTMLRewriter;
 globalThis.HTMLRewriter = class {
   on(selector, handlers) {

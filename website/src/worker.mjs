@@ -1,4 +1,4 @@
-import { AppError, b64, connection, oauth, seal, siteIdentity, siteSignOut, unseal } from "./oauth.mjs";
+import { AppError, b64, connection, oauth, seal, siteIdentity, siteSignOut, uniformRandomInt, unseal } from "./oauth.mjs";
 import { browseMicrosoft, currentReviewSource, importPage, lectureDocuments, savedContent, savedLibrary, savedStudyMaterial, studyMaterial, verifyExtractedDocx, verifyOcrPdf } from "./sources.mjs";
 import { passkey } from "./passkey.mjs";
 import { phoneSignIn } from "./phone-login.mjs";
@@ -146,7 +146,7 @@ async function choiceQuestion(env, owner, source, format, item, savedSet = false
   if (format === "multiple-choice") {
     const correctOption = options[correct];
     for (let i = options.length - 1; i > 0; i--) {
-      const j = crypto.getRandomValues(new Uint32Array(1))[0] % (i + 1);
+      const j = uniformRandomInt(i + 1);
       [options[i], options[j]] = [options[j], options[i]];
     }
     correct = options.indexOf(correctOption);
@@ -181,7 +181,8 @@ function verifiedEvidence(material, candidate) {
   return excerpt.length >= 18 && normalize(material.text).includes(excerpt) ? excerpt : "";
 }
 
-const documentMetadata = /^(?:\s*[-#>*|]+\s*)*(?:\*{1,2})?(?:title|t[íi]tulo|author|autor(?:a)?|subject|asunto|creator|creador|producer|productor|keywords|palabras clave|creation\s*date|modification\s*date|mod\s*date|metadata\s*date|document\s*id|instance\s*id|pdf\s*version|trapped|xmp(?:meta)?|xmlns(?::[\w-]+)?|xmp:?[\w]+|pdf:[\w]+|dc:[\w]+|rdf:[\w]+)(?:\*{1,2})?\s*(?:[:=]|\|)\s*/i;
+const metadataField = /^(?:title|t[íi]tulo|author|autor(?:a)?|subject|asunto|creator|creador|producer|productor|keywords|palabras clave|creation\s*date|modification\s*date|mod\s*date|metadata\s*date|document\s*id|instance\s*id|pdf\s*version|trapped|xmp(?:meta)?|xmlns(?::[\w-]+)?|xmp:?[\w]+|pdf:[\w]+|dc:[\w]+|rdf:[\w]+)(?:\*{1,2})?\s*[:=|]/i;
+const documentMetadata = text => metadataField.test(text.replace(/^[\s#>*|-]*/, ""));
 const metadataQuestion = /\b(?:metadata|metadatos|metadades|file\s*name|nombre del (?:archivo|fichero|documento)|(?:title|author|creator|producer|identifier) (?:of|for) (?:the |this )?(?:document|file|lecture|pdf|slide(?:s)?)|(?:t[íi]tulo|autor(?:a)?|creador|identificador) (?:del|de la|de les|d[’'])\s*(?:documento?|archivo|fichero|pdf|lecci[oó]n|clase|diapositiva(?:s)?|conferencia|lectura|lli[cç][oó]))\b/i;
 
 export function practiceHistory(value) {
@@ -189,7 +190,7 @@ export function practiceHistory(value) {
 }
 
 function teachingEvidence(material, candidate) {
-  if (typeof candidate !== "string" || documentMetadata.test(candidate)) return "";
+  if (typeof candidate !== "string" || documentMetadata(candidate)) return "";
   return verifiedEvidence({ ...material, text: material.text?.replace(/^ {0,3}#{1,6}[ \t]+.*$/gm, "") }, candidate);
 }
 
@@ -209,7 +210,7 @@ function guideSource(material, title) {
     if (/\.pdf$/i.test(material.filename)) error.code = "pdf_needs_ocr";
     throw error;
   }
-  const text = material.text.split(/\r?\n/).filter(line => !documentMetadata.test(line) && !/^ {0,3}#{1,6}[ \t]+/.test(line)).join("\n");
+  const text = material.text.split(/\r?\n/).filter(line => !documentMetadata(line) && !/^ {0,3}#{1,6}[ \t]+/.test(line)).join("\n");
   const terms = [...new Set(guideWords(title).filter(word => !guideStopWords.has(word) && word.length > 1))];
   const required = terms.length <= 3 ? terms.length : Math.ceil(terms.length * 0.75);
   if (!terms.length || !matchesGuide(terms, text, required)) {
@@ -316,7 +317,7 @@ async function workersAiText(env, material) {
     }
   }
   text = text.replace(/<(?:\?xpacket\b[^>]*\?|x:xmpmeta\b[\s\S]*?<\/x:xmpmeta)>/gi, "")
-    .split(/\r?\n/).filter(line => !documentMetadata.test(line) &&
+    .split(/\r?\n/).filter(line => !documentMetadata(line) &&
       !/^\s*(?:#+\s*)?(?:pdf\s+)?(?:document\s+)?(?:metadata|metadatos|metadades)\s*:?\s*$/i.test(line)).join("\n")
     .replace(/!\[[^\]]*\]\([^\n]*\)/g, " ").slice(0, 80000).toWellFormed();
   const words = text.replace(/^ {0,3}#{1,6}[ \t]+.*$/gm, "")
@@ -419,7 +420,7 @@ export async function tutor(env, material, { question, answer, prior, mock, assi
       !matchesGuide(guide.terms, item.question, Math.ceil(guide.terms.length * 0.6)) ||
       !matchesGuide(guide.terms, teachingEvidence(material, item.evidence), guide.required));
     const unusable = item => typeof item?.question === "string" &&
-      (metadataQuestion.test(item.question) || asked.has(compare(item.question)) || documentMetadata.test(item.evidence ?? "") ||
+      (metadataQuestion.test(item.question) || asked.has(compare(item.question)) || (typeof item.evidence === "string" && documentMetadata(item.evidence)) ||
         (env.WORKERS_AI_MODEL && !teachingEvidence(material, item.evidence)) || guideMismatch(item));
     if ((result?.supported === false || unusable(result)) && env.WORKERS_AI_MODEL) {
       const recovery = { ...properties, evidence: stringType };

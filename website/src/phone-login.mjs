@@ -1,6 +1,6 @@
 import QRCode from "qrcode/lib/browser.js";
 import { generateAuthenticationOptions, verifyRegistrationResponse } from "@simplewebauthn/server";
-import { AppError, b64, cookie, createSiteSession, getCookie } from "./oauth.mjs";
+import { AppError, b64, cookie, createSiteSession, getCookie, uniformRandomInt } from "./oauth.mjs";
 import { registrationOptions, verifyOwnerAssertion } from "./passkey.mjs";
 
 const claimCookie = "__Host-st-phone-claim";
@@ -16,7 +16,7 @@ export async function phoneSignIn(request, env, owner, action, data, headers) {
   const reply = (value, status = 200, extra = headers) => Response.json(value, { status, headers: extra });
   if (action === "start") {
     const token = random(), claim = random();
-    const code = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1000000).padStart(6, "0");
+    const code = String(uniformRandomInt(1_000_000)).padStart(6, "0");
     const url = new URL("/auth/phone", env.APP_ORIGIN);
     url.hash = token;
     const image = "data:image/svg+xml;base64," + btoa(await QRCode.toString(url.href, { type: "svg", errorCorrectionLevel: "M", margin: 4 }));

@@ -16,6 +16,17 @@ const encode = new TextEncoder();
 const decode = new TextDecoder();
 export const b64 = (bytes) => btoa(String.fromCharCode(...bytes)).replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "");
 export const bytes = (text) => Uint8Array.from(atob(text.replaceAll("-", "+").replaceAll("_", "/")), (c) => c.charCodeAt(0));
+export function uniformRandomInt(limit) {
+  const range = 2 ** 32;
+  if (!Number.isSafeInteger(limit) || limit < 1 || limit > range) throw new RangeError("Invalid random integer limit.");
+  const bucketSize = Math.floor(range / limit);
+  const ceiling = bucketSize * limit;
+  const draw = new Uint32Array(1);
+  // Discard the incomplete bucket so every result has the same probability.
+  do { crypto.getRandomValues(draw); } while (draw[0] >= ceiling);
+  return Math.floor(draw[0] / bucketSize);
+}
+
 const random = () => b64(crypto.getRandomValues(new Uint8Array(32)));
 const now = () => Math.floor(Date.now() / 1000);
 export const cookie = (name, value, seconds) => name + "=" + value + "; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=" + seconds;
