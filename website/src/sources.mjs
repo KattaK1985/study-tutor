@@ -440,7 +440,8 @@ export async function writeStudyProgress(env, owner, token, version, content) {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(content));
   const fingerprint = [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, "0")).join("");
   return saveDriveFile(env, owner, token, `study-progress:${version.revision}:${fingerprint}`, {
-    name: `${version.record === "quiz" ? "Quiz draft" : "Exam bank"} - ${version.revision}.json`,
+    name: `${version.record === "quiz" ? "Quiz draft" : version.record.startsWith("decks:") ? "Flashcard decks" :
+      version.record.startsWith("guide:") ? "Lecture guide" : "Exam bank"} - ${version.revision}.json`,
     mimeType: "application/json", parents: [folder.id],
   }, new Blob([content]));
 }

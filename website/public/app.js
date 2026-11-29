@@ -8,14 +8,18 @@ let importTask = null;
 const localFiles = new Map();
 const workspaceLinks = document.querySelectorAll("aside nav a");
 const libraryLinks = document.querySelectorAll("[data-library-tool]");
-const libraryViews = { saved: null, ask: "class-search", guided: "guided-revision", spotters: "visual-spotters", "past-exams": "past-exams" };
+const libraryViews = { saved: null, ask: "class-search", guided: "guided-revision", flashcards: null, spotters: "visual-spotters", "past-exams": "past-exams" };
 const quizFormats = ["short-answer", "multiple-choice", "true-false"];
 const mixedFormat = new Option("Mixed formats", "mixed");
 const draftKey = "study-tutor-quiz-draft-v1";
 const bankPrefix = "study-tutor-exam-bank-v1:";
+const studyToolsPrefix = "study-tutor-study-tools-v1:";
 let progressSync;
 let guidedRevision;
 let visualSpotters;
+let flashcards;
+let lectureGuide;
+let studyTools;
 
 function readQuizStorage(key) {
   try { return JSON.parse(localStorage.getItem(key)); }
@@ -27,7 +31,37 @@ function quizDraft() {
   return draft?.generation?.problems?.length ? draft : null;
 }
 
-const progressStorageKey = record => record === "quiz" ? draftKey : bankPrefix + record.slice(5);
+const progressStorageKey = record => record === "quiz" ? draftKey :
+  record.startsWith("bank:") ? bankPrefix + record.slice(5) : studyToolsPrefix + record;
+
+function saveStudyTool(record, value) {
+  try { localStorage.setItem(progressStorageKey(record), JSON.stringify(value)); }
+  catch { throw new Error("Your browser could not save this study material. Free browser storage and try again."); }
+  progressSync?.changed(record);
+}
+
+function loadStudyTools() {
+  studyTools ??= import("/study-tools.js").then(({ setupFlashcards, setupLectureGuide }) => {
+    flashcards = setupFlashcards({
+      subject: () => savedSubject.value, read: progressValue, save: saveStudyTool,
+      sources(subject) {
+        const exams = examBank(subject).filter(row => row.verified).map(row => ({
+          front: [row.question, ...row.options].join("\n"), back: row.answer, type: "Past exam",
+        }));
+        const viva = [...new Map([...state.due, ...state.reviewItems].map(row => [row.id, row])).values()]
+          .filter(row => row.source?.subject === subject && row.question && row.feedback && row.assessment !== "insufficient")
+          .map(row => ({ front: row.question, back: row.feedback, type: "Viva" }));
+        return [...exams.slice(0, 120), ...viva.slice(0, 120)];
+      },
+    });
+    lectureGuide = setupLectureGuide({
+      call, contentUrl: savedContentUrl, provider: () => state.status.tutor && state.status.tutorProvider,
+      language: () => el("ocr-language").value, read: progressValue, save: saveStudyTool,
+    });
+    flashcards.render();
+  }).catch(error => { studyTools = undefined; throw error; });
+  return studyTools;
+}
 
 function progressValue(record) {
   const value = readQuizStorage(progressStorageKey(record));
@@ -43,6 +77,8 @@ function progressValue(record) {
 function progressEditing(record) {
   if (record === "quiz") return Boolean((state.questionSet && !state.questionSet.finished) ||
     (state.busy && document.location.hash === "#viva"));
+  if (record.startsWith("guide:")) return Boolean(lectureGuide?.editing(record));
+  if (record.startsWith("decks:")) return record === "decks:" + savedSubject.value && Boolean(flashcards?.busy());
   return !el("past-exam-preview").hidden && saved.pastPreview?.subject === record.slice(5);
 }
 
@@ -53,7 +89,8 @@ function renderProgress(message, conflicts) {
     const group = document.createElement("div");
     const label = document.createElement("p");
     const className = Array.from(savedSubject.options).find(option => option.value === record.slice(5))?.textContent;
-    label.textContent = record === "quiz" ? "Quiz draft versions" : `Past-exam bank versions · ${className || record.slice(5)}`;
+    label.textContent = record === "quiz" ? "Quiz draft versions" : record.startsWith("decks:") ? "Flashcard deck versions" :
+      record.startsWith("guide:") ? "Lecture guide versions" : `Past-exam bank versions · ${className || record.slice(5)}`;
     group.append(label);
     for (const version of versions) {
       const button = document.createElement("button");
@@ -71,6 +108,8 @@ function renderProgress(message, conflicts) {
   el("study-progress-conflicts").replaceChildren(...blocks);
   if (conflicts.size) el("study-progress").open = true;
   renderPastBank(savedSubject.value);
+  flashcards?.render();
+  lectureGuide?.render();
   controls();
 }
 
@@ -79,8 +118,11 @@ async function initializeProgressSync() {
   try {
     const { createProgressSync } = await import("/study-progress.js");
     progressSync = createProgressSync({ call, storage: localStorage, read: progressValue,
-      records: () => ["quiz", ...Array.from({ length: localStorage.length }, (_, index) => localStorage.key(index))
-        .filter(key => key?.startsWith(bankPrefix)).map(key => "bank:" + key.slice(bankPrefix.length))],
+      records: () => ["quiz", ...Array.from({ length: localStorage.length }, (_, index) => localStorage.key(index)).flatMap(key => {
+        if (key?.startsWith(bankPrefix)) return ["bank:" + key.slice(bankPrefix.length)];
+        if (key?.startsWith(studyToolsPrefix)) return [key.slice(studyToolsPrefix.length)];
+        return [];
+      })],
       write(record, value) {
         const key = progressStorageKey(record);
         if (value === null) localStorage.removeItem(key);
@@ -123,6 +165,8 @@ function showLibraryTool(route) {
     state.status.localChatGPT ? "Add a lecture to create a class." : "Connect Google Drive in Sync & settings to use this tool.";
   const tool = libraryViews[active] && el(libraryViews[active]);
   if (available && tool && !tool.hidden) tool.open = true;
+  if (active === "flashcards" && available) void loadStudyTools().then(() => flashcards.render())
+    .catch(() => { el("flashcard-status").textContent = "Flashcards could not load. Refresh and try again."; });
 }
 
 function openLibraryTool(route) {
@@ -177,11 +221,11 @@ function importStatus(message, error = false) {
   element.hidden = !message;
 }
 
-async function call(path, payload) {
+async function call(path, payload, signal) {
   let response;
   try {
     response = await fetch("/api/" + path, payload === undefined ? {} : {
-      method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(payload),
+      method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(payload), signal,
     });
   } catch { throw new Error("Could not reach Study Tutor. Check your connection and try again."); }
   const reply = await response.json().catch(() => null);
@@ -532,6 +576,7 @@ function clearSavedPreview() {
 
 function closeSavedLecture() {
   clearSavedPreview();
+  lectureGuide?.close();
   saved.selection = null;
   const selected = savedLectures.querySelector('[aria-pressed="true"]');
   selected?.setAttribute("aria-pressed", "false");
@@ -748,6 +793,15 @@ function renderLectureDocuments(active) {
       actions.append(practice);
     }
     if (file.preview === "pdf" && state.status.google && !state.status.demo && !state.status.localChatGPT) {
+      const guide = document.createElement("button");
+      guide.type = "button";
+      guide.className = "quiet";
+      guide.textContent = "Study guide";
+      guide.setAttribute("aria-label", "Study guide for " + file.title);
+      guide.addEventListener("click", () => void loadStudyTools().then(() => {
+        if (active === state.imported) lectureGuide.open(file, active.reference.subject);
+      }).catch(() => status("Lecture guides could not load. Refresh and try again.", true)));
+      actions.append(guide);
       const spotter = document.createElement("button");
       spotter.type = "button";
       spotter.className = "quiet";
@@ -928,6 +982,7 @@ async function loadSavedFiles(append = false) {
   if (subject !== saved.searchSubject) {
     saved.searchSubject = subject;
     savedSubject.dispatchEvent(new Event("study-class-changed"));
+    flashcards?.render();
   }
   const priorGroup = saved.selection;
   if (!append) {
@@ -936,6 +991,8 @@ async function loadSavedFiles(append = false) {
     el("past-exam-status").textContent = "";
     el("past-exam-file").value = "";
     el("past-exam-paste").value = "";
+    el("past-exam-key-file").value = "";
+    el("past-exam-key-paste").value = "";
     renderPastBank(subject);
     saved.files = null;
     saved.groups.clear();
@@ -1121,8 +1178,14 @@ function previewPastExams(questions, replace = false) {
   saved.pastPreview = { subject: savedSubject.value, replace, questions: questions.map((row, index) => {
     const field = document.createElement("fieldset");
     const heading = document.createElement("legend");
-    heading.textContent = "Question " + (index + 1);
+    heading.textContent = "Question " + (row.number ?? index + 1);
     field.append(heading);
+    if (row.matchedKey) {
+      const match = document.createElement("p");
+      match.className = "muted";
+      match.textContent = "Matched from the separate answer key.";
+      field.append(match);
+    }
     function editor(labelText, value, lines, limit) {
       const label = document.createElement("label");
       const input = document.createElement("textarea");
@@ -1160,15 +1223,33 @@ el("past-exam-import").addEventListener("submit", event => {
   const subject = savedSubject.value;
   if (!subject || state.busy) return;
   const file = el("past-exam-file").files[0];
+  const paste = el("past-exam-paste").value;
+  const keyFile = el("past-exam-key-file").files[0];
+  const keyPaste = el("past-exam-key-paste").value.trim();
   const report = message => { el("past-exam-status").textContent = message; };
   const source = el("past-exam-source").value.trim() || file?.name || "";
   void run("Reading past exam questions…", async () => {
-    const { readPastExam } = await import("/past-exams.js");
-    const questions = await readPastExam(file, el("past-exam-paste").value, { report, language: el("ocr-language").value });
+    const { readPastExam, readPastExamKey, matchPastExamKey } = await import("/past-exams.js");
+    const options = { report, language: el("ocr-language").value };
+    const questions = await readPastExam(file, paste, options);
     if (subject !== savedSubject.value) return;
     if (!questions.length) throw new Error("No readable exam questions were found.");
-    previewPastExams(questions.map(row => ({ ...row, source })));
-    report("Compare the preview with the original and confirm any answer keys.");
+    let rows = questions;
+    let message = "Compare the preview with the original and confirm any answer keys.";
+    if (keyFile || keyPaste) {
+      report("Reading the separate answer key…");
+      const key = await readPastExamKey(keyFile, keyPaste, options);
+      if (subject !== savedSubject.value) return;
+      if (key.length) {
+        const result = matchPastExamKey(questions, key);
+        rows = result.questions;
+        message = `Matched ${result.matched} answers. ${result.unmatched} key entries need review. Check the questions and confirm the answers below.`;
+      } else {
+        message = "No numbered answers were found in the key. Check its format or enter the answers below.";
+      }
+    }
+    previewPastExams(rows.map(row => ({ ...row, source })));
+    report(message);
   }, report);
 });
 el("past-exam-preview").addEventListener("submit", event => {
@@ -1202,6 +1283,8 @@ el("past-exam-preview").addEventListener("submit", event => {
   el("past-exam-preview").hidden = true;
   el("past-exam-file").value = "";
   el("past-exam-paste").value = "";
+  el("past-exam-key-file").value = "";
+  el("past-exam-key-paste").value = "";
   el("past-exam-status").textContent = "Past-exam bank saved.";
   progressSync?.changed("bank:" + preview.subject);
   void progressSync?.sync();

@@ -52,7 +52,32 @@ assert.equal((await worker.fetch(driveStart(), { ...personalDrive, GOOGLE_DRIVE_
 const googleSite = { ...personalDrive, AUTH_MODE: "google" };
 const unauthenticated = await worker.fetch(new Request(origin + "/"), googleSite);
 assert.equal(unauthenticated.status, 401);
-assert.match(await unauthenticated.text(), /Sign in with Google/);
+assert.match(unauthenticated.headers.get("content-security-policy"), /manifest-src 'self'/);
+const signInHtml = await unauthenticated.text();
+const workspaceHtml = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
+assert.match(signInHtml, /Sign in with Google/);
+for (const html of [signInHtml, workspaceHtml]) {
+  assert.match(html, /rel="apple-touch-icon" sizes="180x180" href="\/apple-touch-icon.png"/);
+  assert.match(html, /rel="manifest" href="\/manifest.webmanifest"/);
+}
+const manifest = JSON.parse(readFileSync(new URL("../public/manifest.webmanifest", import.meta.url), "utf8"));
+assert.equal(manifest.start_url, "/");
+assert.deepEqual(manifest.icons.map(icon => icon.sizes), ["192x192", "512x512"]);
+for (const icon of [...manifest.icons, { src: "/apple-touch-icon.png", sizes: "180x180" }]) {
+  const png = readFileSync(new URL("../public" + icon.src, import.meta.url));
+  assert.equal(png.subarray(1, 4).toString(), "PNG");
+  assert.equal(`${png.readUInt32BE(16)}x${png.readUInt32BE(20)}`, icon.sizes);
+}
+for (const path of ["/manifest.webmanifest", "/apple-touch-icon.png", ...manifest.icons.map(icon => icon.src)]) {
+  for (const method of ["GET", "HEAD"]) {
+    const assets = { fetch(request) {
+      assert.equal(new URL(request.url).pathname, path);
+      assert.equal(request.method, method);
+      return new Response(null, { status: 200 });
+    } };
+    assert.equal((await worker.fetch(new Request(origin + path, { method }), { ...googleSite, ASSETS: assets })).status, 200);
+  }
+}
 for (const path of ["/app.js", "/api/status", "/api/review", "/api/study-progress", "/api/saved-content?subject=class&fileId=notes", "/oauth/google/start", "/oauth/microsoft/start"]) {
   assert.equal((await worker.fetch(new Request(origin + path), googleSite, owner)).status, 403);
 }

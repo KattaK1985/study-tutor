@@ -3,6 +3,8 @@ import { readFile } from "node:fs/promises";
 import { DatabaseSync } from "node:sqlite";
 import { createProgressSync } from "../public/study-progress.js";
 import { loadProgress, progressHeads, saveProgress } from "../src/study-progress.mjs";
+import { guidePassages, guideRecord, rateFlashcard, dueFlashcards } from "../public/study-tools.js";
+import { explainClassSources } from "../src/worker.mjs";
 
 const database = new DatabaseSync(":memory:");
 database.exec(await readFile(new URL("../schema.sql", import.meta.url), "utf8"));
@@ -50,7 +52,34 @@ globalThis.fetch = async (url, { method = "GET", body, headers }) => {
 const owner = "owner@example.test";
 const token = "fake-drive";
 const bankRecord = "bank:odp3";
+const deckRecord = "decks:odp3";
+const savedGuide = guideRecord("odp3", "fictional-lecture");
 const exam = [{ question: "Which is a primary tooth?", options: ["55", "16"], answer: "55", verified: true, source: "Sample" }];
+const now = new Date("2026-11-29T10:00:00Z");
+const card = { id: crypto.randomUUID(), front: exam[0].question, back: exam[0].answer, schedule: null };
+const rated = { ...card, schedule: JSON.parse(JSON.stringify(rateFlashcard(null, "good", now))) };
+assert.deepEqual(dueFlashcards([card, rated], now.getTime()), [card]);
+assert.ok(rateFlashcard(rated.schedule, "good", new Date(rated.schedule.due)).reps > 1);
+const decks = [{ id: crypto.randomUUID(), title: "Fictional study deck", cards: [rated] }];
+const passages = Array.from({ length: 20 }, (_, index) => ({ page: index + 1,
+  text: `Fictional page ${index + 1}. The sample definitions describe the training materials, the simulation, and its limitations.` }));
+const sampled = guidePassages(passages);
+assert.equal(sampled.length, 16);
+assert.equal(sampled[0].page, 1);
+assert.equal(sampled.at(-1).page, 20);
+let guideCalls = 0;
+const guideEnv = { WORKERS_AI_MODEL: "sample", AI: { async run(model, input) {
+  guideCalls++;
+  assert.ok(input.messages[1].content.includes("study guide in Spanish"));
+  return { response: { points: [{ claim: "Concepto de prueba", source: 2, quote: sampled[1].text },
+    { claim: "Unsupported", source: 17, quote: sampled[1].text }] } };
+} } };
+const payload = { aiConsent: true, aiProvider: "cloudflare", language: "es", excerpts: sampled.map(row => row.text) };
+await assert.rejects(explainClassSources(guideEnv, { ...payload, aiConsent: false }, true), /Allow AI/);
+const { points } = await explainClassSources(guideEnv, payload, true);
+assert.equal(points.length, 1);
+const guide = { version: "file-v1", sampledPages: 16, readablePages: 20,
+  points: points.map(point => ({ claim: point.claim, quote: point.quote, page: sampled[point.source - 1].page })) };
 const draft = answer => ({ generation: { title: "Sample", sources: [], bank: exam, problems: [{ question: exam[0].question, answer }] } });
 let loseNextReply = false;
 let saveCount = 0;
@@ -80,12 +109,18 @@ function browser(values = new Map()) {
   return { ...sync, values, message: () => message, conflicts: () => alternatives };
 }
 
-const first = browser(new Map([["quiz", draft("55")], [bankRecord, exam]]));
+const first = browser(new Map([["quiz", draft("55")], [bankRecord, exam], [deckRecord, decks], [savedGuide, guide]]));
 const second = browser();
 await first.sync();
 await second.sync();
 assert.deepEqual(second.values.get(bankRecord), exam);
 assert.deepEqual(second.values.get("quiz"), draft("55"));
+assert.deepEqual(second.values.get(deckRecord), decks);
+assert.deepEqual(second.values.get(savedGuide), guide);
+assert.equal(guideCalls, 1, "Reopening a saved guide on another device does not call the model");
+await assert.rejects(saveProgress({ DB }, owner, token, {
+  record: savedGuide, revision: crypto.randomUUID(), parents: [], value: { ...guide, sampledPages: 25 },
+}), /Invalid saved study progress/);
 const folder = [...files.values()].find(file => file.metadata.name === "Study Progress");
 assert.equal(files.get(folder.metadata.parents[0]).metadata.name, "Study Tutor");
 assert.ok([...files.values()].filter(file => file.value).every(file => file.metadata.parents.includes(folder.metadata.id)));
@@ -122,4 +157,4 @@ await second.sync();
 assert.equal(second.values.get("quiz"), null);
 assert.deepEqual(await progressHeads(DB, "other@example.test"), []);
 await assert.rejects(loadProgress(DB, "other@example.test", token, "quiz", selected), /not found/);
-console.log("Passed browser migration, second-device resume and answer keys, conflict preservation, retry and quiz completion.");
+console.log("Passed browser migration, private flashcard and guide sync, scheduling, cited guide reuse, conflicts, and retry.");

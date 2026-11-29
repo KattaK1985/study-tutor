@@ -38,7 +38,9 @@ a { color: var(--accent); }
 .layout { display: grid; grid-template-columns: 15rem minmax(0, 1fr); min-height: 100vh; }
 aside { background: var(--rail); border-right: 1px solid var(--line); padding: 1.5rem 1rem; }
 .brand { display: inline-flex; align-items: center; gap: .7rem; color: var(--ink); font-weight: 750; font-size: 1.12rem; text-decoration: none; }
-.mark { display: grid; place-items: center; width: 2.4rem; height: 2.4rem; border-radius: .7rem; background: var(--selected); color: var(--accent); font-size: .8rem; letter-spacing: .04em; }
+.mark { flex: none; width: 2.4rem; height: 2.4rem; }
+.study-logo { display: block; max-width: 100%; height: auto; }
+.home-logo { grid-column: 1 / -1; justify-self: start; width: 8.75rem; }
 nav, .accounts { display: grid; gap: .4rem; }
 nav { margin-top: 2rem; }
 nav a, .connection { display: flex; align-items: center; gap: .55rem; min-height: 2.75rem; padding: .45rem .65rem; color: var(--muted); text-decoration: none; border-radius: .55rem; }
@@ -215,6 +217,7 @@ nav a { font-size: .8rem; }
   background: radial-gradient(ellipse at 44% 20%, #172044, #0c0f1f 62%);
 }
 .login-intro { min-width: 0; text-align: center; }
+.login-intro .study-logo { width: clamp(6rem, 13vw, 8.75rem); margin-inline: auto; }
 .login-intro h1 {
   font: 400 clamp(1.7rem, 6vw, 3.5rem)/1.05 Bungee, Impact, "Arial Black", system-ui, sans-serif;
   letter-spacing: .015em;
@@ -323,6 +326,11 @@ body:has(.display-toolbar) { padding-top: 3.85rem; }
 #lecture-documents-list li { display: flex; align-items: center; justify-content: space-between; gap: .55rem 1rem; flex-wrap: wrap; padding: .75rem 0; border-bottom: 1px solid var(--line); }
 .file-actions { display: flex; flex-wrap: wrap; gap: .45rem; }
 .file-actions button, .file-actions .button { font-size: .88rem; }
+#lecture-guide, #flashcard-review { border: 1px solid var(--line); border-radius: .65rem; padding: 1rem; margin-block: .85rem; }
+#lecture-guide-points { padding-inline-start: 1.4rem; }
+#lecture-guide-points li + li { margin-top: .9rem; }
+#flashcard-review h3, #flashcard-answer { white-space: pre-wrap; overflow-wrap: anywhere; }
+#flashcard-rating, #flashcard-list, #flashcard-form, #flashcard-deck-form, #flashcard-end { margin-top: .7rem; }
 .saved-library:not(.practice-view) #multi-practice { display: none; }
 .saved-library.practice-view { background: transparent; border: 0; padding: 0; }
 .practice-view .library-toolbar, .practice-view #library-title-search, .practice-view .saved-choices, .practice-view #saved-title, .practice-view .lecture-primary-actions,

@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 70 88" role="img" aria-labelledby="title">
+  <title id="title">Study Tutor</title>
+  <desc>Pixel-art study partners on a laptop above a textbook and a spiral notebook with a tooth and pencil.</desc>
+  <g stroke="#111328" stroke-width="2" stroke-linejoin="miter">
+    <path fill="#b465ec" d="M7 46H63V57H7Z"/>
+    <path fill="#2ebbb4" d="M8 38H62V46H8Z"/>
+    <path fill="#fff0ce" d="M49 40H62V45H47V42H49Z"/>
+    <path fill="#6385d5" d="M13 2H57V4H59V30H62V36H59V38H11V36H8V30H11V4H13Z"/>
+    <path fill="#d5edff" d="M15 6H55V29H15Z"/>
+  </g>
+  <path fill="#314c86" d="M29 31H41V34H29Z"/>
+  <!-- Tutor and learner -->
+  <g fill="#111328">
+    <path d="M21 8H29V10H32V13H34V22H32V26H29V29H22V27H19V24H17V16H18V11H21Z"/>
+    <path d="M41 9H48V11H51V14H53V24H51V27H48V29H40V27H37V24H35V17H37V12H41Z"/>
+  </g>
+  <path fill="#aa6744" d="M21 10H29V12H31V15H27V13H24V15H20V17H19V13H21Z"/>
+  <path fill="#584976" d="M42 11H48V13H50V15H51V18H48V16H45V17H42V18H37V16H39V14H42Z"/>
+  <path fill="#ffd2a2" d="M20 17H24V15H27V17H31V23H29V26H22V24H20Z"/>
+  <path fill="#ffd2a2" d="M38 19H42V18H45V17H47V19H51V23H49V26H47V28H41V26H39V23H38Z"/>
+  <path fill="#111328" d="M19 17H25V18H27V17H32V22H27V20H25V22H19ZM23 23H28V25H23ZM40 20H42V22H40ZM46 20H48V22H46ZM42 24H47V26H42Z"/>
+  <path fill="#9edaff" d="M20 18H24V21H20ZM28 18H31V21H28Z"/>
+  <!-- Spiral binding, tooth and pencil -->
+  <path fill="#fff0ce" d="M5 47H11V49H5ZM5 51H11V53H5ZM5 55H11V57H5Z"/>
+  <path fill="#fff0ce" stroke="#111328" d="M28 48H31V49H33V48H36V49H38V53H37V56H34V54H32V56H29V54H27V49H28Z"/>
+  <path fill="#ffcf55" stroke="#111328" d="M46 49H62V54H46L42 51.5Z"/>
+  <path fill="#ff8bb4" d="M59 50H62V53H59Z"/>
+  <!-- Outlined lettering keeps the logo independent of installed fonts. -->
+  <defs>
+    <path id="wordmark" fill-rule="evenodd" d="
+      M3 62H12V64H14V66H9V65H6V67H12V69H14V73H12V75H3V73H1V71H6V72H9V70H3V68H1V64H3Z
+      M15 62H27V66H23V75H19V66H15Z
+      M29 62H33V71H34V72H36V71H37V62H41V73H39V75H31V73H29Z
+      M43 62H52V64H54V73H52V75H43ZM47 66V71H50V66Z
+      M55 62H59V65H60V67H62V65H63V62H67V67H65V69H63V75H59V69H57V67H55Z
+      M1 76H13V80H9V88H5V80H1Z
+      M15 76H19V84H20V85H22V84H23V76H27V86H25V88H17V86H15Z
+      M29 76H41V80H37V88H33V80H29Z
+      M45 76H52V78H54V86H52V88H45V86H43V78H45ZM47 80V84H50V80Z
+      M56 76H65V78H67V82H65V84H67V88H63V86H61V84H60V88H56ZM60 79V81H63V79Z"/>
+  </defs>
+  <g transform="translate(0 6.1) scale(1 .9)">
+    <use href="#wordmark" transform="translate(2 2)" fill="#7540bf"/>
+    <use href="#wordmark" fill="#ffda63"/>
+  </g>
+</svg>

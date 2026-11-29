@@ -1,10 +1,33 @@
 import { AppError } from "./oauth.mjs";
 import { readStudyProgress, writeStudyProgress } from "./sources.mjs";
 
-const validRecord = record => typeof record === "string" && /^(quiz|bank:[A-Za-z0-9._!~-]{1,110})$/.test(record);
+const validRecord = record => typeof record === "string" &&
+  /^(quiz|(?:bank|decks):[A-Za-z0-9._!~-]{1,110}|guide:[A-Za-z0-9._!~-]{1,110}:[A-Za-z0-9._!~-]{1,500})$/.test(record);
 const validRevision = revision => typeof revision === "string" && /^[a-f0-9-]{36}$/.test(revision);
+const text = (value, max) => typeof value === "string" && value.length <= max && Boolean(value.trim());
+const date = value => typeof value === "string" && Number.isFinite(Date.parse(value));
+const positiveInteger = value => Number.isInteger(value) && value > 0;
+
+function validSchedule(value) {
+  return value === null || value && date(value.due) && date(value.last_review) &&
+    ["stability", "difficulty", "elapsed_days", "scheduled_days", "learning_steps", "reps", "lapses", "state"]
+      .every(field => Number.isFinite(value[field]));
+}
 
 function validValue(record, value) {
+  if (record.startsWith("decks:")) {
+    return Array.isArray(value) && value.length <= 30 && value.every(deck =>
+      deck && validRevision(deck.id) && text(deck.title, 100) && Array.isArray(deck.cards) && deck.cards.every(card =>
+        card && validRevision(card.id) && text(card.front, 3000) && text(card.back, 3600) && validSchedule(card.schedule))) &&
+      value.reduce((sum, deck) => sum + deck.cards.length, 0) <= 200;
+  }
+  if (record.startsWith("guide:")) {
+    return value && typeof value.version === "string" && value.version.length <= 250 &&
+      positiveInteger(value.sampledPages) && value.sampledPages <= 16 &&
+      positiveInteger(value.readablePages) && value.sampledPages <= value.readablePages &&
+      Array.isArray(value.points) && value.points.length > 0 && value.points.length <= 8 &&
+      value.points.every(point => point && positiveInteger(point.page) && text(point.claim, 600) && text(point.quote, 450));
+  }
   if (record !== "quiz") return Array.isArray(value) && value.every(row => row && typeof row.question === "string" &&
     Array.isArray(row.options) && row.options.every(option => typeof option === "string") &&
     typeof row.answer === "string" && typeof row.source === "string" && typeof row.verified === "boolean");

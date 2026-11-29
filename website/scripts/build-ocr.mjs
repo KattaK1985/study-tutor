@@ -19,6 +19,8 @@ await Promise.all([
   copy("fflate/LICENSE", "FFLATE-LICENSE"),
   copy("minisearch/dist/es/index.js", "minisearch.mjs"),
   copy("minisearch/LICENSE.txt", "MINISEARCH-LICENSE"),
+  copy("ts-fsrs/dist/index.mjs", "fsrs.mjs"),
+  copy("ts-fsrs/LICENSE", "FSRS-LICENSE"),
   copy("cropperjs/dist/cropper.esm.js", "cropper.mjs"),
   copy("cropperjs/dist/cropper.min.css", "cropper.css"),
   copy("cropperjs/LICENSE", "CROPPER-LICENSE"),

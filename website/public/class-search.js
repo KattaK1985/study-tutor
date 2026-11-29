@@ -68,7 +68,7 @@ async function cachedDocument(key, value) {
   } catch { return null; }
 }
 
-async function readDocument(file, subject, url, { language, recognize, signal, onProgress }) {
+export async function readDocument(file, subject, url, { language, recognize, signal, onProgress }) {
   const key = subject + "/" + file.id;
   const mode = file.preview === "pdf" && recognize ? language : "text";
   const cached = file.version && await cachedDocument(key);
